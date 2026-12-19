@@ -1049,7 +1049,7 @@ const PART={
   heart:{col:'#d2364c',rough:.42,id:'heart',glow:'H',emi:.12},aorta:{col:'#ff4256',rough:.4,id:'aorta',emi:.14},arteries:{col:'#c8283a',rough:.45,emi:.1},veins:{col:'#3f74d9',rough:.45,emi:.1},
   lungs:{col:'#3f93e0',rough:.55,ds:true,id:'lung',glow:'L',emi:.1,defs:{LUNG:1}},airway:{col:'#9ad8ff',rough:.4,id:'airway',emi:.12},trachea:{col:'#ffe0a0',rough:.4,id:'trachea',emi:.12},
   viscera:{col:'#d9a07a',rough:.6,emi:.05},
-  liver:{col:'#6a2216',rough:.5,emi:.05},stomach:{col:'#d9503a',rough:.5,emi:.05},intestines:{col:'#e29a2c',rough:.5,emi:.06},
+  liver:{col:'#7a1d12',rough:.5,emi:.05},stomach:{col:'#e0452d',rough:.5,emi:.05},intestines:{col:'#e8901a',rough:.5,emi:.06},
   kidneys:{col:'#8a1c46',rough:.5,emi:.05},pancreas:{col:'#e6bd30',rough:.55,emi:.05}};
 const PICKABLE=['heart','aorta','trachea','airway','lungs','sternum','ribs','spine'];
 const PICK_ID={};PICKABLE.forEach((g,i)=>PICK_ID[g]=i+1);
@@ -1307,6 +1307,14 @@ function updateScene(dt,sim){
   // شفافية الجلد: تلقائياً في الضغط والتنفس، أو يدوياً من الطبقات
   const want=state.L.xray?0:(['comp','tilt','breath','ret'].includes(PH.k)&&state.mode!=='free'?0:1);
   U.uSkinO.value+=(want-U.uSkinO.value)*(1-Math.exp(-dt*2.2));const so=U.uSkinO.value;
+  /* نافذة الجذع: في وضع الأشعة يُقصّ الجلد والعضلات فوق الصدر والبطن (مربع في الفضاء) فتظهر ألوان الأعضاء بلا حجاب.
+     clipIntersection=true => يُقصّ ما يقع داخل المربع فقط. خارج وضع الأشعة يُنقل المربع بعيداً فلا يقصّ شيئاً. */
+  if(!G.clipPl){G.clipPl=[1,2,3,4,5,6].map(()=>new THREE.Plane());renderer.localClippingEnabled=true;
+    for(const k of ['skin','skinBack','muscle']){const m=G.P[k]&&G.P[k].material;if(m){m.clippingPlanes=G.clipPl;m.clipIntersection=true;m.needsUpdate=true}}}
+  {const on=so<.5,cp=G.clipPl;const xa=on?-1.86:900,xb=on?4.74:901,za=on?-2.0:900,zb=on?2.0:901,ya=-5,yb=9;
+   cp[0].set(new THREE.Vector3(-1,0,0),xa);cp[1].set(new THREE.Vector3(1,0,0),-xb);
+   cp[2].set(new THREE.Vector3(0,0,-1),za);cp[3].set(new THREE.Vector3(0,0,1),-zb);
+   cp[4].set(new THREE.Vector3(0,-1,0),ya);cp[5].set(new THREE.Vector3(0,1,0),-yb)}
   G.pat.updateMatrixWorld(true);
   // العضلات تتحول إلى طيف شفاف عند كشف الداخل، والجلد الخلفي يضيف عمقاً زجاجياً
   const lg=G.mats.lungs;if(lg){lg.opacity=lerp(.4,1,so);lg.depthWrite=so>.9}const sk=G.mats.skull;if(sk){sk.opacity=lerp(.2,.9,so);sk.depthWrite=false}const mm=G.mats.muscle;mm.opacity=lerp(.12,1,so);mm.depthWrite=so>.9;G.skinMatB.opacity=.04+.26*so;
